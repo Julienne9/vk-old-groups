@@ -11,9 +11,10 @@ data class SearchFilters(
     val query: String,
     val cityId: Int?,
     val type: GroupType,
-    val minGroupId: Long, // <-- Это поле добавилось
+    val minGroupId: Long,
     val maxGroupId: Long,
     val minMembers: Int,
     val excludeClosed: Boolean,
-    val excludeDead: Boolean
+    val excludeDead: Boolean,
+    val searchPosts: Boolean = false // <-- Новый параметр
 )
