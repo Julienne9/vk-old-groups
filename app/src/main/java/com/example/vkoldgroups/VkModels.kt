@@ -29,8 +29,32 @@ data class GroupFull(
     val status: String?
 )
 
-// Убрали лишнюю обертку, теперь ждем просто список
 data class GroupsGetByIdResponse(
     val response: List<GroupFull>?, 
+    val error: VkError? = null
+)
+
+// --- МОДЕЛИ ДЛЯ ПОИСКА ПОСТОВ ---
+data class PostItem(
+    val id: Long,
+    val owner_id: Long,
+    val from_id: Long,
+    val date: Long,
+    val text: String,
+    val likes: LikesInfo?,
+    val comments: CommentsInfo?
+)
+
+data class LikesInfo(val count: Int)
+data class CommentsInfo(val count: Int)
+
+data class NewsfeedSearchResponse(
+    val items: List<PostItem>,
+    val next_from: String?,
+    val count: Int
+)
+
+data class VkPostsResponse(
+    val response: NewsfeedSearchResponse?,
     val error: VkError? = null
 )
