@@ -109,6 +109,13 @@
         </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swSearchPosts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Искать посты (вместо групп)" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swExcludeClosed"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
