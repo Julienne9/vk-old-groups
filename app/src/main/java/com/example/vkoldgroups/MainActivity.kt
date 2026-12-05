@@ -16,10 +16,8 @@ class MainActivity : AppCompatActivity() {
     private val postsAdapter = PostsAdapter()
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
-    // Список годов для выбора
     private val years = (2007..2024).map { it.toString() }.toMutableList().apply { add(0, "Любой") }
-
-    // Карта: Максимальный ID для каждого года (приблизительно)
+    
     private val yearToMaxId = mapOf(
         "2007" to 3_000_000L, "2008" to 7_000_000L, "2009" to 15_000_000L,
         "2010" to 30_000_000L, "2011" to 50_000_000L, "2012" to 70_000_000L,
@@ -35,13 +33,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.etToken.setText(prefs.getString("token", ""))
-
         binding.spType.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item,
             listOf("Все типы", "Группы", "Страницы", "События")
         )
         
-        // Настраиваем списки годов
         val yearAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
         binding.spYearFrom.adapter = yearAdapter
         binding.spYearTo.adapter = yearAdapter
@@ -49,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         binding.spYearTo.setSelection(0)
 
         binding.rvResults.layoutManager = LinearLayoutManager(this)
-        binding.rvResults.adapter = groupsAdapter // По умолчанию показываем адаптер групп
+        binding.rvResults.adapter = groupsAdapter
 
         binding.btnSearch.setOnClickListener { search() }
     }
@@ -64,9 +60,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        // Проверяем, включен ли поиск постов
         val searchPosts = binding.swSearchPosts.isChecked
-
         val fromYear = years[binding.spYearFrom.selectedItemPosition]
         val toYear = years[binding.spYearTo.selectedItemPosition]
 
@@ -103,7 +97,6 @@ class MainActivity : AppCompatActivity() {
                 val repo = VkRepository(RetrofitClient.api, token)
                 
                 if (searchPosts) {
-                    // РЕЖИМ ПОИСКА ПОСТОВ
                     binding.rvResults.adapter = postsAdapter
                     val posts = repo.searchPosts(filters)
                     postsAdapter.submitList(posts)
@@ -111,12 +104,11 @@ class MainActivity : AppCompatActivity() {
                         binding.tvError.text = "Постов не найдено."
                     }
                 } else {
-                    // РЕЖИМ ПОИСКА ГРУПП
                     binding.rvResults.adapter = groupsAdapter
                     val groups = repo.searchOldGroups(filters)
                     groupsAdapter.submitList(groups)
                     if (groups.isEmpty()) {
-                        binding.tvError.text = "Ничего не найдено. Попробуйте изменить слова или расширить диапазон лет."
+                        binding.tvError.text = "Ничего не найдено. Попробуйте изменить слова."
                     }
                 }
             } catch (e: Exception) {
@@ -129,9 +121,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun setLoading(on: Boolean) {
         binding.progress.visibility = if (on) View.VISIBLE else View.GONE
-        binding.btnSearch.isEnabled = !on
-    }
-}
         binding.btnSearch.isEnabled = !on
     }
 }
