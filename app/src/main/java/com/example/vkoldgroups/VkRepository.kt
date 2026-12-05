@@ -13,6 +13,9 @@ class VkRepository(private val api: VkApi, private val token: String) {
         var offset = 0
         val pageSize = 100
 
+        // Разбиваем поисковый запрос на отдельные слова
+        val queryWords = f.query.lowercase().split(" ").filter { it.isNotBlank() }
+
         while (offset < 1000) {
             val resp = withRetrySearch {
                 api.searchGroups(
@@ -28,7 +31,7 @@ class VkRepository(private val api: VkApi, private val token: String) {
             items.forEach { ids.add(it.id) }
             if (items.size < pageSize) break
             offset += pageSize
-            delay(350) // Защита от бана ВК
+            delay(350) // Пауза, чтобы не получить бан по лимитам
         }
 
         val result = mutableListOf<GroupFull>()
@@ -38,12 +41,17 @@ class VkRepository(private val api: VkApi, private val token: String) {
                 api.getGroupsById(ids = chunk.joinToString(","), token = token)
             }
             
-            // Теперь читаем просто как список, без .groups
             resp.response?.forEach { g ->
+                val groupName = g.name.lowercase()
+                
+                // Главное изменение: проверяем, что ВСЕ слова из запроса есть в названии
+                if (!queryWords.all { groupName.contains(it) }) return@forEach
+
                 if (g.id < f.minGroupId || g.id > f.maxGroupId) return@forEach
                 if (f.excludeClosed && g.is_closed != 0) return@forEach
                 if (f.excludeDead && g.deactivated != null) return@forEach
                 if ((g.members_count ?: 0) < f.minMembers) return@forEach
+                
                 result.add(g)
             }
         }
