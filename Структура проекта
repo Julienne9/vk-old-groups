@@ -1,0 +1,15 @@
+app/
+├── build.gradle
+├── src/main/
+│   ├── AndroidManifest.xml
+│   ├── java/com/example/vkoldgroups/
+│   │   ├── VkModels.kt
+│   │   ├── VkApi.kt
+│   │   ├── RetrofitClient.kt
+│   │   ├── VkRepository.kt
+│   │   ├── SearchFilters.kt
+│   │   ├── GroupsAdapter.kt
+│   │   └── MainActivity.kt
+│   └── res/layout/
+│       ├── activity_main.xml
+│       └── item_group.xml
