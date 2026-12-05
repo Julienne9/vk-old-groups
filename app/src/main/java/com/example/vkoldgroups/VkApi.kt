@@ -13,6 +13,7 @@ interface VkApi {
         @Query("sort") sort: Int = 0,
         @Query("count") count: Int,
         @Query("offset") offset: Int,
+        @Query("fields") fields: String = "photo_100", // <-- Добавили запрос фото
         @Query("access_token") token: String,
         @Query("v") version: String = "5.131"
     ): VkResponse<GroupSearchItem>
