@@ -16,5 +16,7 @@ data class SearchFilters(
     val minMembers: Int,
     val excludeClosed: Boolean,
     val excludeDead: Boolean,
-    val searchPosts: Boolean = false // <-- Новый параметр
+    val searchPosts: Boolean = false,
+    val startTime: Long? = null,
+    val endTime: Long? = null
 )
