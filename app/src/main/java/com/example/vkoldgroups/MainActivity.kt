@@ -8,6 +8,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.vkoldgroups.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.TimeZone
 
 class MainActivity : AppCompatActivity() {
 
@@ -64,30 +66,33 @@ class MainActivity : AppCompatActivity() {
         val fromYear = years[binding.spYearFrom.selectedItemPosition]
         val toYear = years[binding.spYearTo.selectedItemPosition]
 
+        // --- ЛОГИКА ДЛЯ ГРУПП ---
         val minId = if (fromYear == "Любой") 0L else {
             val prevYear = (fromYear.toInt() - 1).toString()
             yearToMaxId[prevYear] ?: 0L
         }
-
         val maxId = if (toYear == "Любой") Long.MAX_VALUE else {
             yearToMaxId[toYear] ?: Long.MAX_VALUE
         }
+
+        // --- ЛОГИКА ДЛЯ ПОСТОВ ---
+        val startTime = if (fromYear != "Любой") getStartOfYearUnix(fromYear.toInt()) else null
+        val endTime = if (toYear != "Любой") getEndOfYearUnix(toYear.toInt()) else null
 
         val filters = SearchFilters(
             query = query,
             cityId = binding.etCity.text.toString().toIntOrNull(),
             type = when (binding.spType.selectedItemPosition) {
-                1 -> GroupType.GROUP
-                2 -> GroupType.PAGE
-                3 -> GroupType.EVENT
-                else -> GroupType.ALL
+                1 -> GroupType.GROUP; 2 -> GroupType.PAGE; 3 -> GroupType.EVENT; else -> GroupType.ALL
             },
             minGroupId = minId,
             maxGroupId = maxId,
             minMembers = binding.etMinMembers.text.toString().toIntOrNull() ?: 0,
             excludeClosed = binding.swExcludeClosed.isChecked,
             excludeDead = binding.swExcludeDead.isChecked,
-            searchPosts = searchPosts
+            searchPosts = searchPosts,
+            startTime = startTime,
+            endTime = endTime
         )
 
         lifecycleScope.launch {
@@ -100,16 +105,12 @@ class MainActivity : AppCompatActivity() {
                     binding.rvResults.adapter = postsAdapter
                     val posts = repo.searchPosts(filters)
                     postsAdapter.submitList(posts)
-                    if (posts.isEmpty()) {
-                        binding.tvError.text = "Постов не найдено."
-                    }
+                    if (posts.isEmpty()) binding.tvError.text = "Постов за этот период не найдено."
                 } else {
                     binding.rvResults.adapter = groupsAdapter
                     val groups = repo.searchOldGroups(filters)
                     groupsAdapter.submitList(groups)
-                    if (groups.isEmpty()) {
-                        binding.tvError.text = "Ничего не найдено. Попробуйте изменить слова."
-                    }
+                    if (groups.isEmpty()) binding.tvError.text = "Групп не найдено."
                 }
             } catch (e: Exception) {
                 binding.tvError.text = "Ошибка: ${e.message}"
@@ -117,6 +118,21 @@ class MainActivity : AppCompatActivity() {
                 setLoading(false)
             }
         }
+    }
+
+    // Вспомогательные функции для перевода года в Unix-время (секунды)
+    private fun getStartOfYearUnix(year: Int): Long {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(year, Calendar.JANUARY, 1, 0, 0, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        return cal.timeInMillis / 1000
+    }
+
+    private fun getEndOfYearUnix(year: Int): Long {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(year, Calendar.DECEMBER, 31, 23, 59, 59)
+        cal.set(Calendar.MILLISECOND, 0)
+        return cal.timeInMillis / 1000
     }
 
     private fun setLoading(on: Boolean) {
