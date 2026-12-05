@@ -25,10 +25,10 @@ class VkRepository(private val api: VkApi, private val token: String) {
                 )
             }
             val items = resp.response?.items ?: break
-            items.forEach { ids.add(it.id) } // <-- Берем it.id вместо it.gid
+            items.forEach { ids.add(it.id) }
             if (items.size < pageSize) break
             offset += pageSize
-            delay(350)
+            delay(350) // Пауза, чтобы не получить бан по лимитам
         }
 
         val result = mutableListOf<GroupFull>()
@@ -38,12 +38,14 @@ class VkRepository(private val api: VkApi, private val token: String) {
                 api.getGroupsById(ids = chunk.joinToString(","), token = token)
             }
             
-            // <-- Теперь обращаемся к response.groups
             resp.response?.groups?.forEach { g ->
-                if (g.id > f.maxGroupId) return@forEach
+                // Проверка на выбранный промежуток лет (по ID)
+                if (g.id < f.minGroupId || g.id > f.maxGroupId) return@forEach
+                
                 if (f.excludeClosed && g.is_closed != 0) return@forEach
                 if (f.excludeDead && g.deactivated != null) return@forEach
                 if ((g.members_count ?: 0) < f.minMembers) return@forEach
+                
                 result.add(g)
             }
         }
