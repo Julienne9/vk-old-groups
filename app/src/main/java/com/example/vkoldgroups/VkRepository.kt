@@ -25,7 +25,7 @@ class VkRepository(private val api: VkApi, private val token: String) {
                 )
             }
             val items = resp.response?.items ?: break
-            items.forEach { ids.add(it.gid) }
+            items.forEach { ids.add(it.id) } // <-- Берем it.id вместо it.gid
             if (items.size < pageSize) break
             offset += pageSize
             delay(350)
@@ -38,7 +38,8 @@ class VkRepository(private val api: VkApi, private val token: String) {
                 api.getGroupsById(ids = chunk.joinToString(","), token = token)
             }
             
-            resp.response?.forEach { g ->
+            // <-- Теперь обращаемся к response.groups
+            resp.response?.groups?.forEach { g ->
                 if (g.id > f.maxGroupId) return@forEach
                 if (f.excludeClosed && g.is_closed != 0) return@forEach
                 if (f.excludeDead && g.deactivated != null) return@forEach
