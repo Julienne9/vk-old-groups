@@ -8,7 +8,6 @@ class VkApiException(msg: String) : Exception(msg)
 
 class VkRepository(private val api: VkApi, private val token: String) {
 
-    // --- СУЩЕСТВУЮЩАЯ ФУНКЦИЯ ПОИСКА ГРУПП ---
     suspend fun searchOldGroups(f: SearchFilters): List<GroupFull> = withContext(Dispatchers.IO) {
         val ids = LinkedHashSet<Long>()
         var offset = 0
@@ -43,28 +42,37 @@ class VkRepository(private val api: VkApi, private val token: String) {
         result.sortedBy { it.id }
     }
 
-    // --- НОВАЯ ФУНКЦИЯ ПОИСКА ПОСТОВ ---
     suspend fun searchPosts(f: SearchFilters): List<PostItem> = withContext(Dispatchers.IO) {
         val result = mutableListOf<PostItem>()
         var startFrom: String? = null
+        val queryWords = f.query.lowercase().split(" ").filter { it.isNotBlank() }
         
-        // Запрашиваем 3 страницы по 100 постов (итого до 300 постов)
         repeat(3) { 
             delay(350)
             val resp = withRetryPosts { 
-                api.searchPosts(q = f.query, count = 100, startFrom = startFrom, token = token) 
+                api.searchPosts(
+                    q = f.query, 
+                    startTime = f.startTime, // <-- Передаем время начала
+                    endTime = f.endTime,     // <-- Передаем время конца
+                    count = 100, 
+                    startFrom = startFrom, 
+                    token = token
+                ) 
             }
             
             resp.response?.let { data ->
-                result.addAll(data.items)
-                startFrom = data.next_from // Берем курсор для следующей страницы
+                val filteredPosts = data.items.filter { post ->
+                    val postText = post.text.lowercase()
+                    queryWords.all { word -> postText.contains(word) }
+                }
+                result.addAll(filteredPosts)
+                startFrom = data.next_from 
             }
-            if (startFrom == null) return@repeat // Если постов больше нет, останавливаемся
+            if (startFrom == null) return@repeat 
         }
         result
     }
 
-    // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
     private suspend fun withRetrySearch(block: suspend () -> VkResponse<GroupSearchItem>): VkResponse<GroupSearchItem> {
         repeat(6) { attempt ->
             val r = block()
