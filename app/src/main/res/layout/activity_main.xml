@@ -122,11 +122,22 @@
             android:layout_marginTop="8dp"
             android:text="Искать посты (вместо групп)" />
 
+        <!-- НОВАЯ ПРИПИСКА -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="-4dp"
+            android:text="(ТОЛЬКО ПОСЛЕ 2023 ГОДА. ВК не отдаёт старые посты через поиск)"
+            android:textSize="12sp"
+            android:textColor="#888888"
+            android:textStyle="italic" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swExcludeClosed"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="12dp"
             android:text="Исключить закрытые" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
