@@ -26,10 +26,11 @@ interface VkApi {
         @Query("v") version: String = "5.131"
     ): GroupsGetByIdResponse
 
-    // --- НОВЫЙ МЕТОД ДЛЯ ПОИСКА ПОСТОВ ---
     @GET("newsfeed.search")
     suspend fun searchPosts(
         @Query("q") q: String,
+        @Query("start_time") startTime: Long? = null,
+        @Query("end_time") endTime: Long? = null,
         @Query("count") count: Int = 100,
         @Query("start_from") startFrom: String? = null,
         @Query("access_token") token: String,
