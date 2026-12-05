@@ -7,7 +7,7 @@ data class VkListResponse<T>(val count: Int, val items: List<T>)
 data class VkResponse<T>(val response: VkListResponse<T>?, val error: VkError? = null)
 
 data class GroupSearchItem(
-    val id: Long, // <-- ВК отдает id, а не gid
+    val id: Long,
     val name: String,
     val screen_name: String?,
     val is_closed: Int,
@@ -29,10 +29,8 @@ data class GroupFull(
     val status: String?
 )
 
-// ВК теперь оборачивает список групп в объект "groups"
-data class VkGroupsWrapper(val groups: List<GroupFull>)
-
+// Убрали лишнюю обертку, теперь ждем просто список
 data class GroupsGetByIdResponse(
-    val response: VkGroupsWrapper?, 
+    val response: List<GroupFull>?, 
     val error: VkError? = null
 )
