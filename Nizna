@@ -1,0 +1,32 @@
+vk-old-groups/ (корень репозитория)
+│
+├── .github/
+│   └── workflows/
+│       └── android.yml           <-- (тот самый файл для сборки)
+│
+├── app/
+│   ├── build.gradle              <-- (файл настроек сборки приложения)
+│   └── src/
+│       └── main/
+│           ├── AndroidManifest.xml  <-- (вы его уже создали)
+│           ├── java/
+│           │   └── com/
+│           │       └── example/
+│           │           └── vkoldgroups/
+│           │               ├── MainActivity.kt      <-- (должен быть ПОЛНЫЙ код)
+│           │               ├── VkModels.kt
+│           │               ├── VkApi.kt
+│           │               ├── RetrofitClient.kt
+│           │               ├── SearchFilters.kt
+│           │               ├── VkRepository.kt
+│           │               └── GroupsAdapter.kt
+│           └── res/
+│               ├── layout/
+│               │   ├── activity_main.xml    <-- (мы его недавно создали)
+│               │   └── item_group.xml       <-- (мы его недавно создали)
+│               └── values/
+│                   └── themes.xml           <-- (нужен, чтобы приложение не вылетало)
+│
+├── build.gradle                  <-- (главный файл в корне)
+├── settings.gradle               <-- (главный файл в корне)
+└── gradle.properties             <-- (главный файл в корне)
