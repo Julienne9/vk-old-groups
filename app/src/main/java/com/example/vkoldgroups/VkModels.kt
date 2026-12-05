@@ -1,4 +1,3 @@
-
 package com.example.vkoldgroups
 
 data class VkError(val error_code: Int, val error_msg: String)
@@ -8,12 +7,12 @@ data class VkListResponse<T>(val count: Int, val items: List<T>)
 data class VkResponse<T>(val response: VkListResponse<T>?, val error: VkError? = null)
 
 data class GroupSearchItem(
-    val gid: Long,
+    val id: Long, // <-- ВК отдает id, а не gid
     val name: String,
     val screen_name: String?,
     val is_closed: Int,
     val type: String?,
-    val photo: String?
+    val photo_100: String?
 )
 
 data class GroupFull(
@@ -30,7 +29,10 @@ data class GroupFull(
     val status: String?
 )
 
+// ВК теперь оборачивает список групп в объект "groups"
+data class VkGroupsWrapper(val groups: List<GroupFull>)
+
 data class GroupsGetByIdResponse(
-    val response: List<GroupFull>?, 
-    val error: VkError? = null // <-- Добавили, чтобы ловить ошибки
+    val response: VkGroupsWrapper?, 
+    val error: VkError? = null
 )
