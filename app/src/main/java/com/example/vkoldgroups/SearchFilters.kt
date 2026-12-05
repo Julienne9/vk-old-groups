@@ -18,5 +18,6 @@ data class SearchFilters(
     val excludeDead: Boolean,
     val searchPosts: Boolean = false,
     val startTime: Long? = null,
-    val endTime: Long? = null
+    val endTime: Long? = null,
+    val searchInDescription: Boolean = false
 )
