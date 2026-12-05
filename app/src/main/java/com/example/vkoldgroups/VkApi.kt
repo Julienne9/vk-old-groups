@@ -13,7 +13,7 @@ interface VkApi {
         @Query("sort") sort: Int = 0,
         @Query("count") count: Int,
         @Query("offset") offset: Int,
-        @Query("fields") fields: String = "photo_100", // <-- Добавили запрос фото
+        @Query("fields") fields: String = "photo_100",
         @Query("access_token") token: String,
         @Query("v") version: String = "5.131"
     ): VkResponse<GroupSearchItem>
@@ -25,4 +25,14 @@ interface VkApi {
         @Query("access_token") token: String,
         @Query("v") version: String = "5.131"
     ): GroupsGetByIdResponse
+
+    // --- НОВЫЙ МЕТОД ДЛЯ ПОИСКА ПОСТОВ ---
+    @GET("newsfeed.search")
+    suspend fun searchPosts(
+        @Query("q") q: String,
+        @Query("count") count: Int = 100,
+        @Query("start_from") startFrom: String? = null,
+        @Query("access_token") token: String,
+        @Query("v") version: String = "5.131"
+    ): VkPostsResponse
 }
