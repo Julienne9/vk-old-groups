@@ -11,7 +11,8 @@ data class SearchFilters(
     val query: String,
     val cityId: Int?,
     val type: GroupType,
-    val maxGroupId: Long,     // «возраст»: только группы с ID ≤ этого значения
+    val minGroupId: Long, // <-- Новое поле (от)
+    val maxGroupId: Long, // <-- Существующее (до)
     val minMembers: Int,
     val excludeClosed: Boolean,
     val excludeDead: Boolean
