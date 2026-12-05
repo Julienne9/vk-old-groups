@@ -12,7 +12,8 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private val adapter = GroupsAdapter()
+    private val groupsAdapter = GroupsAdapter()
+    private val postsAdapter = PostsAdapter()
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
     // Список годов для выбора
@@ -40,7 +41,7 @@ class MainActivity : AppCompatActivity() {
             listOf("Все типы", "Группы", "Страницы", "События")
         )
         
-        // Настраиваем новые списки годов
+        // Настраиваем списки годов
         val yearAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
         binding.spYearFrom.adapter = yearAdapter
         binding.spYearTo.adapter = yearAdapter
@@ -48,7 +49,7 @@ class MainActivity : AppCompatActivity() {
         binding.spYearTo.setSelection(0)
 
         binding.rvResults.layoutManager = LinearLayoutManager(this)
-        binding.rvResults.adapter = adapter
+        binding.rvResults.adapter = groupsAdapter // По умолчанию показываем адаптер групп
 
         binding.btnSearch.setOnClickListener { search() }
     }
@@ -63,16 +64,17 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        // Проверяем, включен ли поиск постов
+        val searchPosts = binding.swSearchPosts.isChecked
+
         val fromYear = years[binding.spYearFrom.selectedItemPosition]
         val toYear = years[binding.spYearTo.selectedItemPosition]
 
-        // Высчитываем минимальный ID
         val minId = if (fromYear == "Любой") 0L else {
             val prevYear = (fromYear.toInt() - 1).toString()
             yearToMaxId[prevYear] ?: 0L
         }
 
-        // Высчитываем максимальный ID
         val maxId = if (toYear == "Любой") Long.MAX_VALUE else {
             yearToMaxId[toYear] ?: Long.MAX_VALUE
         }
@@ -86,21 +88,36 @@ class MainActivity : AppCompatActivity() {
                 3 -> GroupType.EVENT
                 else -> GroupType.ALL
             },
-            minGroupId = minId, // Передаем новые параметры
+            minGroupId = minId,
             maxGroupId = maxId,
             minMembers = binding.etMinMembers.text.toString().toIntOrNull() ?: 0,
             excludeClosed = binding.swExcludeClosed.isChecked,
-            excludeDead = binding.swExcludeDead.isChecked
+            excludeDead = binding.swExcludeDead.isChecked,
+            searchPosts = searchPosts
         )
 
         lifecycleScope.launch {
             setLoading(true)
             binding.tvError.text = ""
             try {
-                val groups = VkRepository(RetrofitClient.api, token).searchOldGroups(filters)
-                adapter.submitList(groups)
-                if (groups.isEmpty()) {
-                    binding.tvError.text = "Ничего не найдено. Попробуйте изменить слова или расширить диапазон лет."
+                val repo = VkRepository(RetrofitClient.api, token)
+                
+                if (searchPosts) {
+                    // РЕЖИМ ПОИСКА ПОСТОВ
+                    binding.rvResults.adapter = postsAdapter
+                    val posts = repo.searchPosts(filters)
+                    postsAdapter.submitList(posts)
+                    if (posts.isEmpty()) {
+                        binding.tvError.text = "Постов не найдено."
+                    }
+                } else {
+                    // РЕЖИМ ПОИСКА ГРУПП
+                    binding.rvResults.adapter = groupsAdapter
+                    val groups = repo.searchOldGroups(filters)
+                    groupsAdapter.submitList(groups)
+                    if (groups.isEmpty()) {
+                        binding.tvError.text = "Ничего не найдено. Попробуйте изменить слова или расширить диапазон лет."
+                    }
                 }
             } catch (e: Exception) {
                 binding.tvError.text = "Ошибка: ${e.message}"
@@ -112,6 +129,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun setLoading(on: Boolean) {
         binding.progress.visibility = if (on) View.VISIBLE else View.GONE
+        binding.btnSearch.isEnabled = !on
+    }
+}
         binding.btnSearch.isEnabled = !on
     }
 }
