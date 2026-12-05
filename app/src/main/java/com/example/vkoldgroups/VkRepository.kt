@@ -29,13 +29,25 @@ class VkRepository(private val api: VkApi, private val token: String) {
         ids.chunked(400).forEach { chunk ->
             delay(350)
             val resp = withRetryGetById { api.getGroupsById(ids = chunk.joinToString(","), token = token) }
+            
             resp.response?.forEach { g ->
                 val groupName = g.name.lowercase()
-                if (!queryWords.all { groupName.contains(it) }) return@forEach
+                
+                // Если включен тумблер "Искать в описании", склеиваем название и описание
+                val searchSpace = if (f.searchInDescription) {
+                    "$groupName ${g.description?.lowercase() ?: ""}"
+                } else {
+                    groupName
+                }
+                
+                // Проверяем, что ВСЕ слова есть в нашей строке поиска
+                if (!queryWords.all { searchSpace.contains(it) }) return@forEach
+
                 if (g.id < f.minGroupId || g.id > f.maxGroupId) return@forEach
                 if (f.excludeClosed && g.is_closed != 0) return@forEach
                 if (f.excludeDead && g.deactivated != null) return@forEach
                 if ((g.members_count ?: 0) < f.minMembers) return@forEach
+                
                 result.add(g)
             }
         }
@@ -51,12 +63,8 @@ class VkRepository(private val api: VkApi, private val token: String) {
             delay(350)
             val resp = withRetryPosts { 
                 api.searchPosts(
-                    q = f.query, 
-                    startTime = f.startTime, // <-- Передаем время начала
-                    endTime = f.endTime,     // <-- Передаем время конца
-                    count = 100, 
-                    startFrom = startFrom, 
-                    token = token
+                    q = f.query, startTime = f.startTime, endTime = f.endTime,
+                    count = 100, startFrom = startFrom, token = token
                 ) 
             }
             
