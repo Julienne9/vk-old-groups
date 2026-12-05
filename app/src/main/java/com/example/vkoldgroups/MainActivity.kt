@@ -66,7 +66,6 @@ class MainActivity : AppCompatActivity() {
         val fromYear = years[binding.spYearFrom.selectedItemPosition]
         val toYear = years[binding.spYearTo.selectedItemPosition]
 
-        // --- ЛОГИКА ДЛЯ ГРУПП ---
         val minId = if (fromYear == "Любой") 0L else {
             val prevYear = (fromYear.toInt() - 1).toString()
             yearToMaxId[prevYear] ?: 0L
@@ -75,7 +74,6 @@ class MainActivity : AppCompatActivity() {
             yearToMaxId[toYear] ?: Long.MAX_VALUE
         }
 
-        // --- ЛОГИКА ДЛЯ ПОСТОВ ---
         val startTime = if (fromYear != "Любой") getStartOfYearUnix(fromYear.toInt()) else null
         val endTime = if (toYear != "Любой") getEndOfYearUnix(toYear.toInt()) else null
 
@@ -92,7 +90,8 @@ class MainActivity : AppCompatActivity() {
             excludeDead = binding.swExcludeDead.isChecked,
             searchPosts = searchPosts,
             startTime = startTime,
-            endTime = endTime
+            endTime = endTime,
+            searchInDescription = binding.swSearchInDesc.isChecked // Передаем настройку
         )
 
         lifecycleScope.launch {
@@ -120,7 +119,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Вспомогательные функции для перевода года в Unix-время (секунды)
     private fun getStartOfYearUnix(year: Int): Long {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         cal.set(year, Calendar.JANUARY, 1, 0, 0, 0)
