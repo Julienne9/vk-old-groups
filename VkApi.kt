@@ -22,7 +22,7 @@ interface VkApi {
     @GET("groups.getById")
     suspend fun getGroupsById(
         @Query("group_ids") ids: String,
-        @Query("fields") fields: String = "members_count,activity,description,status",
+        @Query("fields") fields: String = "photo_100,members_count,activity,description,status"
         @Query("access_token") token: String,
         @Query("v") version: String = "5.131"
     ): GroupsGetByIdResponse
