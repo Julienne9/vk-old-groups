@@ -15,12 +15,17 @@ class MainActivity : AppCompatActivity() {
     private val adapter = GroupsAdapter()
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
-    private val agePresets = listOf(
-        "Возраст не важен" to Long.MAX_VALUE,
-        "Совсем старые — ID до 10 000 (≈2007–2008)" to 10_000L,
-        "Старые — ID до 100 000 (≈2010)" to 100_000L,
-        "ID до 1 000 000 (≈2012)" to 1_000_000L,
-        "ID до 50 000 000 (≈2015)" to 50_000_000L
+    // Список годов для выбора
+    private val years = (2007..2024).map { it.toString() }.toMutableList().apply { add(0, "Любой") }
+
+    // Карта: Максимальный ID для каждого года (приблизительно)
+    private val yearToMaxId = mapOf(
+        "2007" to 3_000_000L, "2008" to 7_000_000L, "2009" to 15_000_000L,
+        "2010" to 30_000_000L, "2011" to 50_000_000L, "2012" to 70_000_000L,
+        "2013" to 90_000_000L, "2014" to 110_000_000L, "2015" to 130_000_000L,
+        "2016" to 150_000_000L, "2017" to 170_000_000L, "2018" to 190_000_000L,
+        "2019" to 210_000_000L, "2020" to 230_000_000L, "2021" to 250_000_000L,
+        "2022" to 270_000_000L, "2023" to 290_000_000L, "2024" to Long.MAX_VALUE
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,10 +39,13 @@ class MainActivity : AppCompatActivity() {
             this, android.R.layout.simple_spinner_dropdown_item,
             listOf("Все типы", "Группы", "Страницы", "События")
         )
-        binding.spAge.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_dropdown_item,
-            agePresets.map { it.first }
-        )
+        
+        // Настраиваем новые списки годов
+        val yearAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
+        binding.spYearFrom.adapter = yearAdapter
+        binding.spYearTo.adapter = yearAdapter
+        binding.spYearFrom.setSelection(0)
+        binding.spYearTo.setSelection(0)
 
         binding.rvResults.layoutManager = LinearLayoutManager(this)
         binding.rvResults.adapter = adapter
@@ -55,6 +63,20 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val fromYear = years[binding.spYearFrom.selectedItemPosition]
+        val toYear = years[binding.spYearTo.selectedItemPosition]
+
+        // Высчитываем минимальный ID
+        val minId = if (fromYear == "Любой") 0L else {
+            val prevYear = (fromYear.toInt() - 1).toString()
+            yearToMaxId[prevYear] ?: 0L
+        }
+
+        // Высчитываем максимальный ID
+        val maxId = if (toYear == "Любой") Long.MAX_VALUE else {
+            yearToMaxId[toYear] ?: Long.MAX_VALUE
+        }
+
         val filters = SearchFilters(
             query = query,
             cityId = binding.etCity.text.toString().toIntOrNull(),
@@ -64,7 +86,8 @@ class MainActivity : AppCompatActivity() {
                 3 -> GroupType.EVENT
                 else -> GroupType.ALL
             },
-            maxGroupId = agePresets[binding.spAge.selectedItemPosition].second,
+            minGroupId = minId, // Передаем новые параметры
+            maxGroupId = maxId,
             minMembers = binding.etMinMembers.text.toString().toIntOrNull() ?: 0,
             excludeClosed = binding.swExcludeClosed.isChecked,
             excludeDead = binding.swExcludeDead.isChecked
@@ -77,7 +100,7 @@ class MainActivity : AppCompatActivity() {
                 val groups = VkRepository(RetrofitClient.api, token).searchOldGroups(filters)
                 adapter.submitList(groups)
                 if (groups.isEmpty()) {
-                    binding.tvError.text = "Ничего не найдено. Учтите: VK отдаёт максимум ~1000 результатов."
+                    binding.tvError.text = "Ничего не найдено. Попробуйте изменить слова или расширить диапазон лет."
                 }
             } catch (e: Exception) {
                 binding.tvError.text = "Ошибка: ${e.message}"
