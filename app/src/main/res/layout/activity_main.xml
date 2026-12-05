@@ -26,7 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Ключевые слова (напр. «рыбалка спб»)">
+            android:hint="Ключевые слова">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etQuery"
                 android:layout_width="match_parent"
@@ -107,6 +107,13 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1" />
         </LinearLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swSearchInDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Искать слова в названии и описании" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swSearchPosts"
