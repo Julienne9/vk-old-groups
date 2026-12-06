@@ -29,12 +29,21 @@ class MainActivity : AppCompatActivity() {
         "2022" to 270_000_000L, "2023" to 290_000_000L, "2024" to Long.MAX_VALUE
     )
 
+    private val sortOptions = listOf(
+        "По релевантности (0)",
+        "По скорости роста (1)",
+        "По кол-ву участников (2)",
+        "Сначала новые (3)",
+        "Сначала старые (4)"
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         binding.etToken.setText(prefs.getString("token", ""))
+        
         binding.spType.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item,
             listOf("Все типы", "Группы", "Страницы", "События")
@@ -45,6 +54,10 @@ class MainActivity : AppCompatActivity() {
         binding.spYearTo.adapter = yearAdapter
         binding.spYearFrom.setSelection(0)
         binding.spYearTo.setSelection(0)
+
+        // Настраиваем список сортировки
+        binding.spSort.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sortOptions)
+        binding.spSort.setSelection(0)
 
         binding.rvResults.layoutManager = LinearLayoutManager(this)
         binding.rvResults.adapter = groupsAdapter
@@ -77,12 +90,16 @@ class MainActivity : AppCompatActivity() {
         val startTime = if (fromYear != "Любой") getStartOfYearUnix(fromYear.toInt()) else null
         val endTime = if (toYear != "Любой") getEndOfYearUnix(toYear.toInt()) else null
 
+        // Получаем выбранный тип сортировки (число от 0 до 4)
+        val selectedSort = binding.spSort.selectedItemPosition
+
         val filters = SearchFilters(
             query = query,
             cityId = binding.etCity.text.toString().toIntOrNull(),
             type = when (binding.spType.selectedItemPosition) {
                 1 -> GroupType.GROUP; 2 -> GroupType.PAGE; 3 -> GroupType.EVENT; else -> GroupType.ALL
             },
+            sort = selectedSort, // Передаем сортировку
             minGroupId = minId,
             maxGroupId = maxId,
             minMembers = binding.etMinMembers.text.toString().toIntOrNull() ?: 0,
@@ -91,7 +108,7 @@ class MainActivity : AppCompatActivity() {
             searchPosts = searchPosts,
             startTime = startTime,
             endTime = endTime,
-            searchInDescription = binding.swSearchInDesc.isChecked // Передаем настройку
+            searchInDescription = binding.swSearchInDesc.isChecked
         )
 
         lifecycleScope.launch {
