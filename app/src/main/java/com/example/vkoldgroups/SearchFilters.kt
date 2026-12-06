@@ -11,6 +11,7 @@ data class SearchFilters(
     val query: String,
     val cityId: Int?,
     val type: GroupType,
+    val sort: Int, // <-- НОВОЕ ПОЛЕ
     val minGroupId: Long,
     val maxGroupId: Long,
     val minMembers: Int,
