@@ -10,7 +10,7 @@ interface VkApi {
         @Query("q") q: String,
         @Query("type") type: String?,
         @Query("city_id") cityId: Int?,
-        @Query("sort") sort: Int = 0,
+        @Query("sort") sort: Int, // <-- ДОБАВЛЕНО
         @Query("count") count: Int,
         @Query("offset") offset: Int,
         @Query("fields") fields: String = "photo_100",
