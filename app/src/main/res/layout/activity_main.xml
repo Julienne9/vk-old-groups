@@ -108,6 +108,18 @@
                 android:layout_weight="1" />
         </LinearLayout>
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Сортировка (от ВК)" />
+
+        <!-- НОВЫЙ ВЫПАДАЮЩИЙ СПИСОК -->
+        <Spinner
+            android:id="@+id/spSort"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swSearchInDesc"
             android:layout_width="match_parent"
@@ -122,7 +134,6 @@
             android:layout_marginTop="8dp"
             android:text="Искать посты (вместо групп)" />
 
-        <!-- НОВАЯ ПРИПИСКА -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
