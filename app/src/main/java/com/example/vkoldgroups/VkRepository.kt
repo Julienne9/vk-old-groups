@@ -16,7 +16,16 @@ class VkRepository(private val api: VkApi, private val token: String) {
 
         while (offset < 1000) {
             val resp = withRetrySearch {
-                api.searchGroups(q = f.query, type = f.type.apiValue, cityId = f.cityId, count = pageSize, offset = offset, token = token)
+                // ВОТ ЗДЕСЬ МЫ ПЕРЕДАЕМ ПАРАМЕТР sort
+                api.searchGroups(
+                    q = f.query, 
+                    type = f.type.apiValue, 
+                    cityId = f.cityId, 
+                    sort = f.sort, // <-- Добавлено
+                    count = pageSize, 
+                    offset = offset, 
+                    token = token
+                )
             }
             val items = resp.response?.items ?: break
             items.forEach { ids.add(it.id) }
@@ -33,14 +42,12 @@ class VkRepository(private val api: VkApi, private val token: String) {
             resp.response?.forEach { g ->
                 val groupName = g.name.lowercase()
                 
-                // Если включен тумблер "Искать в описании", склеиваем название и описание
                 val searchSpace = if (f.searchInDescription) {
                     "$groupName ${g.description?.lowercase() ?: ""}"
                 } else {
                     groupName
                 }
                 
-                // Проверяем, что ВСЕ слова есть в нашей строке поиска
                 if (!queryWords.all { searchSpace.contains(it) }) return@forEach
 
                 if (g.id < f.minGroupId || g.id > f.maxGroupId) return@forEach
