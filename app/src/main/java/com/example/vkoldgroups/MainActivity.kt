@@ -55,7 +55,6 @@ class MainActivity : AppCompatActivity() {
         binding.spYearFrom.setSelection(0)
         binding.spYearTo.setSelection(0)
 
-        // Настраиваем список сортировки
         binding.spSort.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sortOptions)
         binding.spSort.setSelection(0)
 
@@ -90,7 +89,7 @@ class MainActivity : AppCompatActivity() {
         val startTime = if (fromYear != "Любой") getStartOfYearUnix(fromYear.toInt()) else null
         val endTime = if (toYear != "Любой") getEndOfYearUnix(toYear.toInt()) else null
 
-        // Получаем выбранный тип сортировки (число от 0 до 4)
+        // Получаем выбранную сортировку
         val selectedSort = binding.spSort.selectedItemPosition
 
         val filters = SearchFilters(
@@ -99,7 +98,7 @@ class MainActivity : AppCompatActivity() {
             type = when (binding.spType.selectedItemPosition) {
                 1 -> GroupType.GROUP; 2 -> GroupType.PAGE; 3 -> GroupType.EVENT; else -> GroupType.ALL
             },
-            sort = selectedSort, // Передаем сортировку
+            sort = selectedSort, // <-- ВОТ ЭТА СТРОКА БЫЛА ПРОПУЩЕНА
             minGroupId = minId,
             maxGroupId = maxId,
             minMembers = binding.etMinMembers.text.toString().toIntOrNull() ?: 0,
