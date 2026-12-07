@@ -8,6 +8,8 @@ class VkApiException(msg: String) : Exception(msg)
 
 class VkRepository(private val api: VkApi, private val token: String) {
 
+    // ... (Существующий код searchOldGroups и searchPosts оставляем без изменений) ...
+    
     suspend fun searchOldGroups(f: SearchFilters): List<GroupFull> = withContext(Dispatchers.IO) {
         val ids = LinkedHashSet<Long>()
         var offset = 0
@@ -16,16 +18,7 @@ class VkRepository(private val api: VkApi, private val token: String) {
 
         while (offset < 1000) {
             val resp = withRetrySearch {
-                // ВОТ ЗДЕСЬ МЫ ПЕРЕДАЕМ ПАРАМЕТР sort
-                api.searchGroups(
-                    q = f.query, 
-                    type = f.type.apiValue, 
-                    cityId = f.cityId, 
-                    sort = f.sort, // <-- Добавлено
-                    count = pageSize, 
-                    offset = offset, 
-                    token = token
-                )
+                api.searchGroups(q = f.query, type = f.type.apiValue, cityId = f.cityId, sort = f.sort, count = pageSize, offset = offset, token = token)
             }
             val items = resp.response?.items ?: break
             items.forEach { ids.add(it.id) }
@@ -41,14 +34,11 @@ class VkRepository(private val api: VkApi, private val token: String) {
             
             resp.response?.forEach { g ->
                 val groupName = g.name.lowercase()
-                
-                val searchSpace = if (f.searchInDescription) {
-                    "$groupName ${g.description?.lowercase() ?: ""}"
-                } else {
-                    groupName
-                }
-                
+                val searchSpace = if (f.searchInDescription) "$groupName ${g.description?.lowercase() ?: ""}" else groupName
                 if (!queryWords.all { searchSpace.contains(it) }) return@forEach
+
+                if (f.type == GroupType.PAGE && g.type != "page") return@forEach
+                if (f.type == GroupType.GROUP && g.type != "group") return@forEach
 
                 if (g.id < f.minGroupId || g.id > f.maxGroupId) return@forEach
                 if (f.excludeClosed && g.is_closed != 0) return@forEach
@@ -68,13 +58,7 @@ class VkRepository(private val api: VkApi, private val token: String) {
         
         repeat(3) { 
             delay(350)
-            val resp = withRetryPosts { 
-                api.searchPosts(
-                    q = f.query, startTime = f.startTime, endTime = f.endTime,
-                    count = 100, startFrom = startFrom, token = token
-                ) 
-            }
-            
+            val resp = withRetryPosts { api.searchPosts(q = f.query, startTime = f.startTime, endTime = f.endTime, count = 100, startFrom = startFrom, token = token) }
             resp.response?.let { data ->
                 val filteredPosts = data.items.filter { post ->
                     val postText = post.text.lowercase()
@@ -86,6 +70,15 @@ class VkRepository(private val api: VkApi, private val token: String) {
             if (startFrom == null) return@repeat 
         }
         result
+    }
+
+    // --- НОВАЯ ФУНКЦИЯ ДЛЯ ПОИСКА ЛЮДЕЙ ---
+    suspend fun searchUsers(f: SearchFilters): List<UserItem> = withContext(Dispatchers.IO) {
+        delay(350)
+        val resp = withRetryUsers { 
+            api.searchUsers(q = f.query, count = 100, token = token) 
+        }
+        resp.items ?: emptyList()
     }
 
     private suspend fun withRetrySearch(block: suspend () -> VkResponse<GroupSearchItem>): VkResponse<GroupSearchItem> {
@@ -111,6 +104,16 @@ class VkRepository(private val api: VkApi, private val token: String) {
             val r = block()
             if (r.error == null) return r
             if (r.error.error_code == 6) delay(400L * (attempt + 1)) else throw VkApiException("Ошибка постов VK: ${r.error.error_msg}")
+        }
+        throw VkApiException("Слишком много запросов (лимит VK)")
+    }
+
+    // --- НОВАЯ ОБЕРТКА ДЛЯ ЛЮДЕЙ ---
+    private suspend fun withRetryUsers(block: suspend () -> VkUsersResponse): VkUsersResponse {
+        repeat(6) { attempt ->
+            val r = block()
+            if (r.error == null) return r
+            if (r.error.error_code == 6) delay(400L * (attempt + 1)) else throw VkApiException("Ошибка людей VK: ${r.error.error_msg}")
         }
         throw VkApiException("Слишком много запросов (лимит VK)")
     }
