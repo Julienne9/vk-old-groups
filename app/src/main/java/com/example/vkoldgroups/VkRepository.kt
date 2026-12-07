@@ -8,8 +8,6 @@ class VkApiException(msg: String) : Exception(msg)
 
 class VkRepository(private val api: VkApi, private val token: String) {
 
-    // ... (Существующий код searchOldGroups и searchPosts оставляем без изменений) ...
-    
     suspend fun searchOldGroups(f: SearchFilters): List<GroupFull> = withContext(Dispatchers.IO) {
         val ids = LinkedHashSet<Long>()
         var offset = 0
@@ -18,7 +16,15 @@ class VkRepository(private val api: VkApi, private val token: String) {
 
         while (offset < 1000) {
             val resp = withRetrySearch {
-                api.searchGroups(q = f.query, type = f.type.apiValue, cityId = f.cityId, sort = f.sort, count = pageSize, offset = offset, token = token)
+                api.searchGroups(
+                    q = f.query, 
+                    type = f.type.apiValue, 
+                    cityId = f.cityId, 
+                    sort = f.sort, 
+                    count = pageSize, 
+                    offset = offset, 
+                    token = token
+                )
             }
             val items = resp.response?.items ?: break
             items.forEach { ids.add(it.id) }
@@ -58,7 +64,13 @@ class VkRepository(private val api: VkApi, private val token: String) {
         
         repeat(3) { 
             delay(350)
-            val resp = withRetryPosts { api.searchPosts(q = f.query, startTime = f.startTime, endTime = f.endTime, count = 100, startFrom = startFrom, token = token) }
+            val resp = withRetryPosts { 
+                api.searchPosts(
+                    q = f.query, startTime = f.startTime, endTime = f.endTime,
+                    count = 100, startFrom = startFrom, token = token
+                ) 
+            }
+            
             resp.response?.let { data ->
                 val filteredPosts = data.items.filter { post ->
                     val postText = post.text.lowercase()
@@ -72,12 +84,17 @@ class VkRepository(private val api: VkApi, private val token: String) {
         result
     }
 
-    // --- НОВАЯ ФУНКЦИЯ ДЛЯ ПОИСКА ЛЮДЕЙ ---
+    // ПОИСК ЛЮДЕЙ С ВЫВОДОМ ОШИБКИ
     suspend fun searchUsers(f: SearchFilters): List<UserItem> = withContext(Dispatchers.IO) {
         delay(350)
         val resp = withRetryUsers { 
             api.searchUsers(q = f.query, count = 100, token = token) 
         }
+        
+        if (resp.error != null) {
+            throw VkApiException("Ошибка ВК: ${resp.error.error_msg}")
+        }
+        
         resp.items ?: emptyList()
     }
 
@@ -108,7 +125,6 @@ class VkRepository(private val api: VkApi, private val token: String) {
         throw VkApiException("Слишком много запросов (лимит VK)")
     }
 
-    // --- НОВАЯ ОБЕРТКА ДЛЯ ЛЮДЕЙ ---
     private suspend fun withRetryUsers(block: suspend () -> VkUsersResponse): VkUsersResponse {
         repeat(6) { attempt ->
             val r = block()
