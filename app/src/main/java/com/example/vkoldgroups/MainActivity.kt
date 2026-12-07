@@ -16,6 +16,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val groupsAdapter = GroupsAdapter()
     private val postsAdapter = PostsAdapter()
+    private val usersAdapter = UsersAdapter() // <-- ДОБАВЛЕН АДАПТЕР ЛЮДЕЙ
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
     private val years = (2007..2024).map { it.toString() }.toMutableList().apply { add(0, "Любой") }
@@ -44,9 +45,10 @@ class MainActivity : AppCompatActivity() {
 
         binding.etToken.setText(prefs.getString("token", ""))
         
+        // ДОБАВЛЕН ПУНКТ "Пользователи (Люди)"
         binding.spType.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item,
-            listOf("Все типы", "Группы", "Страницы", "События")
+            listOf("Все типы", "Группы", "Страницы", "События", "Пользователи (Люди)")
         )
         
         val yearAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
@@ -88,17 +90,22 @@ class MainActivity : AppCompatActivity() {
 
         val startTime = if (fromYear != "Любой") getStartOfYearUnix(fromYear.toInt()) else null
         val endTime = if (toYear != "Любой") getEndOfYearUnix(toYear.toInt()) else null
-
-        // Получаем выбранную сортировку
         val selectedSort = binding.spSort.selectedItemPosition
+
+        // Определяем тип поиска
+        val isUserSearch = binding.spType.selectedItemPosition == 4
 
         val filters = SearchFilters(
             query = query,
             cityId = binding.etCity.text.toString().toIntOrNull(),
             type = when (binding.spType.selectedItemPosition) {
-                1 -> GroupType.GROUP; 2 -> GroupType.PAGE; 3 -> GroupType.EVENT; else -> GroupType.ALL
+                1 -> GroupType.GROUP
+                2 -> GroupType.PAGE
+                3 -> GroupType.EVENT
+                4 -> GroupType.USER // <-- Устанавливаем тип USER
+                else -> GroupType.ALL
             },
-            sort = selectedSort, // <-- ВОТ ЭТА СТРОКА БЫЛА ПРОПУЩЕНА
+            sort = selectedSort,
             minGroupId = minId,
             maxGroupId = maxId,
             minMembers = binding.etMinMembers.text.toString().toIntOrNull() ?: 0,
@@ -107,7 +114,8 @@ class MainActivity : AppCompatActivity() {
             searchPosts = searchPosts,
             startTime = startTime,
             endTime = endTime,
-            searchInDescription = binding.swSearchInDesc.isChecked
+            searchInDescription = binding.swSearchInDesc.isChecked,
+            searchUsers = isUserSearch
         )
 
         lifecycleScope.launch {
@@ -116,12 +124,20 @@ class MainActivity : AppCompatActivity() {
             try {
                 val repo = VkRepository(RetrofitClient.api, token)
                 
-                if (searchPosts) {
+                if (isUserSearch) {
+                    // ПОИСК ЛЮДЕЙ
+                    binding.rvResults.adapter = usersAdapter
+                    val users = repo.searchUsers(filters)
+                    usersAdapter.submitList(users)
+                    if (users.isEmpty()) binding.tvError.text = "Пользователей не найдено."
+                } else if (searchPosts) {
+                    // ПОИСК ПОСТОВ
                     binding.rvResults.adapter = postsAdapter
                     val posts = repo.searchPosts(filters)
                     postsAdapter.submitList(posts)
                     if (posts.isEmpty()) binding.tvError.text = "Постов за этот период не найдено."
                 } else {
+                    // ПОИСК ГРУПП / СТРАНИЦ
                     binding.rvResults.adapter = groupsAdapter
                     val groups = repo.searchOldGroups(filters)
                     groupsAdapter.submitList(groups)
