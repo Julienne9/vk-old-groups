@@ -37,12 +37,12 @@ interface VkApi {
         @Query("v") version: String = "5.131"
     ): VkPostsResponse
 
-    // НОВЫЙ МЕТОД ДЛЯ ПОИСКА ЛЮДЕЙ
     @GET("users.search")
     suspend fun searchUsers(
         @Query("q") q: String,
         @Query("count") count: Int = 100,
         @Query("fields") fields: String = "photo_100,city,status",
+        @Query("from_list") fromList: String = "all", // <-- ВОТ ОН, ПОИСК ПО НИКАМ
         @Query("access_token") token: String,
         @Query("v") version: String = "5.131"
     ): VkUsersResponse
