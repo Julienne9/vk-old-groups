@@ -10,7 +10,7 @@ interface VkApi {
         @Query("q") q: String,
         @Query("type") type: String?,
         @Query("city_id") cityId: Int?,
-        @Query("sort") sort: Int, // <-- ДОБАВЛЕНО
+        @Query("sort") sort: Int,
         @Query("count") count: Int,
         @Query("offset") offset: Int,
         @Query("fields") fields: String = "photo_100",
@@ -36,4 +36,14 @@ interface VkApi {
         @Query("access_token") token: String,
         @Query("v") version: String = "5.131"
     ): VkPostsResponse
+
+    // НОВЫЙ МЕТОД ДЛЯ ПОИСКА ЛЮДЕЙ
+    @GET("users.search")
+    suspend fun searchUsers(
+        @Query("q") q: String,
+        @Query("count") count: Int = 100,
+        @Query("fields") fields: String = "photo_100,city,status",
+        @Query("access_token") token: String,
+        @Query("v") version: String = "5.131"
+    ): VkUsersResponse
 }
