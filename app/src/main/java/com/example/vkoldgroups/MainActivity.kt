@@ -16,7 +16,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val groupsAdapter = GroupsAdapter()
     private val postsAdapter = PostsAdapter()
-    private val usersAdapter = UsersAdapter() // <-- ДОБАВЛЕН АДАПТЕР ЛЮДЕЙ
+    private val usersAdapter = UsersAdapter()
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
     private val years = (2007..2024).map { it.toString() }.toMutableList().apply { add(0, "Любой") }
@@ -45,7 +45,6 @@ class MainActivity : AppCompatActivity() {
 
         binding.etToken.setText(prefs.getString("token", ""))
         
-        // ДОБАВЛЕН ПУНКТ "Пользователи (Люди)"
         binding.spType.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item,
             listOf("Все типы", "Группы", "Страницы", "События", "Пользователи (Люди)")
@@ -92,7 +91,6 @@ class MainActivity : AppCompatActivity() {
         val endTime = if (toYear != "Любой") getEndOfYearUnix(toYear.toInt()) else null
         val selectedSort = binding.spSort.selectedItemPosition
 
-        // Определяем тип поиска
         val isUserSearch = binding.spType.selectedItemPosition == 4
 
         val filters = SearchFilters(
@@ -102,7 +100,7 @@ class MainActivity : AppCompatActivity() {
                 1 -> GroupType.GROUP
                 2 -> GroupType.PAGE
                 3 -> GroupType.EVENT
-                4 -> GroupType.USER // <-- Устанавливаем тип USER
+                4 -> GroupType.USER
                 else -> GroupType.ALL
             },
             sort = selectedSort,
@@ -125,19 +123,15 @@ class MainActivity : AppCompatActivity() {
                 val repo = VkRepository(RetrofitClient.api, token)
                 
                 if (isUserSearch) {
-                    // ПОИСК ЛЮДЕЙ
                     binding.rvResults.adapter = usersAdapter
                     val users = repo.searchUsers(filters)
                     usersAdapter.submitList(users)
-                    if (users.isEmpty()) binding.tvError.text = "Пользователей не найдено."
                 } else if (searchPosts) {
-                    // ПОИСК ПОСТОВ
                     binding.rvResults.adapter = postsAdapter
                     val posts = repo.searchPosts(filters)
                     postsAdapter.submitList(posts)
                     if (posts.isEmpty()) binding.tvError.text = "Постов за этот период не найдено."
                 } else {
-                    // ПОИСК ГРУПП / СТРАНИЦ
                     binding.rvResults.adapter = groupsAdapter
                     val groups = repo.searchOldGroups(filters)
                     groupsAdapter.submitList(groups)
