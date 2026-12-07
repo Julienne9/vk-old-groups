@@ -34,7 +34,6 @@ data class GroupsGetByIdResponse(
     val error: VkError? = null
 )
 
-// --- МОДЕЛИ ДЛЯ ПОИСКА ПОСТОВ ---
 data class PostItem(
     val id: Long,
     val owner_id: Long,
@@ -56,5 +55,23 @@ data class NewsfeedSearchResponse(
 
 data class VkPostsResponse(
     val response: NewsfeedSearchResponse?,
+    val error: VkError? = null
+)
+
+// --- НОВЫЕ МОДЕЛИ ДЛЯ ЛЮДЕЙ ---
+data class UserItem(
+    val id: Long,
+    val first_name: String,
+    val last_name: String,
+    val photo_100: String?,
+    val city: CityInfo?,
+    val status: String?
+)
+
+data class CityInfo(val title: String)
+
+data class VkUsersResponse(
+    val count: Int?,
+    val items: List<UserItem>?,
     val error: VkError? = null
 )
