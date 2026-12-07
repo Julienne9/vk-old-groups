@@ -84,18 +84,9 @@ class VkRepository(private val api: VkApi, private val token: String) {
         result
     }
 
-    // ПОИСК ЛЮДЕЙ С ВЫВОДОМ ОШИБКИ
+    // Поиск людей (ВК закрыл этот метод, показываем заглушку)
     suspend fun searchUsers(f: SearchFilters): List<UserItem> = withContext(Dispatchers.IO) {
-        delay(350)
-        val resp = withRetryUsers { 
-            api.searchUsers(q = f.query, count = 100, token = token) 
-        }
-        
-        if (resp.error != null) {
-            throw VkApiException("Ошибка ВК: ${resp.error.error_msg}")
-        }
-        
-        resp.items ?: emptyList()
+        throw VkApiException("ВКонтакте закрыл поиск людей для сторонних приложений. Ищите людей вручную в самом ВК.")
     }
 
     private suspend fun withRetrySearch(block: suspend () -> VkResponse<GroupSearchItem>): VkResponse<GroupSearchItem> {
@@ -121,15 +112,6 @@ class VkRepository(private val api: VkApi, private val token: String) {
             val r = block()
             if (r.error == null) return r
             if (r.error.error_code == 6) delay(400L * (attempt + 1)) else throw VkApiException("Ошибка постов VK: ${r.error.error_msg}")
-        }
-        throw VkApiException("Слишком много запросов (лимит VK)")
-    }
-
-    private suspend fun withRetryUsers(block: suspend () -> VkUsersResponse): VkUsersResponse {
-        repeat(6) { attempt ->
-            val r = block()
-            if (r.error == null) return r
-            if (r.error.error_code == 6) delay(400L * (attempt + 1)) else throw VkApiException("Ошибка людей VK: ${r.error.error_msg}")
         }
         throw VkApiException("Слишком много запросов (лимит VK)")
     }
