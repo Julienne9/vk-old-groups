@@ -21,7 +21,7 @@ class MainActivity : AppCompatActivity() {
     private val idsAdapter = GroupsAdapter()
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
-    // Переменные для пагинации
+    // Переменные для пагинации (листания) в правом меню
     private var currentStartId: Long = 0L
     private var currentCount: Int = 100
 
@@ -35,35 +35,51 @@ class MainActivity : AppCompatActivity() {
         "2022" to 270_000_000L, "2023" to 290_000_000L, "2024" to Long.MAX_VALUE
     )
 
-    private val sortOptions = listOf("По релевантности (0)", "По скорости роста (1)", "По кол-ву участников (2)", "Сначала новые (3)", "Сначала старые (4)")
+    private val sortOptions = listOf(
+        "По релевантности (0)", "По скорости роста (1)", "По кол-ву участников (2)",
+        "Сначала новые (3)", "Сначала старые (4)"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Меню
-        binding.btnOpenIdSearch.setOnClickListener { binding.drawerLayout.openDrawer(GravityCompat.END) }
+        // --- НАСТРОЙКА ПРАВОГО МЕНЮ (ПОИСК ПО ID) ---
+        binding.btnOpenIdSearch.setOnClickListener {
+            binding.drawerLayout.openDrawer(GravityCompat.END)
+        }
         binding.rvIdsResults.layoutManager = LinearLayoutManager(this)
         binding.rvIdsResults.adapter = idsAdapter
         
-        // Настройка спиннера типов для меню ID
+        // Спиннер для фильтра типов в меню ID
         binding.spIdType.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Все типы", "Группы", "События"))
         
-        binding.btnSearchByIds.setOnClickListener { searchByIds(isNextPage = false) }
+        binding.btnSearchByIds.setOnClickListener { 
+            // При новом поиске сбрасываем ID на начальный
+            currentStartId = binding.etStartId.text.toString().toLongOrNull() ?: 997L
+            currentCount = binding.etCountIds.text.toString().toIntOrNull() ?: 100
+            searchByIds() 
+        }
         
-        // Кнопки пагинации
-        binding.btnNextIds.setOnClickListener { searchByIds(isNextPage = true) }
+        binding.btnNextIds.setOnClickListener { 
+            currentStartId += currentCount
+            searchByIds() 
+        }
+        
         binding.btnPrevIds.setOnClickListener { 
-            // Возвращаемся назад на количество текущих элементов
             currentStartId -= currentCount
             if (currentStartId < 0) currentStartId = 0
-            searchByIds(isNextPage = false)
+            searchByIds() 
         }
 
-        // Основной поиск
+        // --- НАСТРОЙКА ОСНОВНОГО ЭКРАНА ---
         binding.etToken.setText(prefs.getString("token", ""))
-        binding.spType.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Все типы", "Группы", "Страницы", "События", "Пользователи (Люди)"))
+        
+        binding.spType.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("Все типы", "Группы", "Страницы", "События", "Пользователи (Люди)")
+        )
         
         val yearAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
         binding.spYearFrom.adapter = yearAdapter
@@ -80,15 +96,9 @@ class MainActivity : AppCompatActivity() {
         binding.btnSearch.setOnClickListener { search() }
     }
 
-    private fun searchByIds(isNextPage: Boolean) {
+    private fun searchByIds() {
         val token = binding.etToken.text.toString().trim()
         
-        // Если это не перелистывание, берем данные из полей
-        if (!isNextPage && currentStartId == 0L) {
-            currentStartId = binding.etStartId.text.toString().toLongOrNull() ?: 997L
-            currentCount = binding.etCountIds.text.toString().toIntOrNull() ?: 100
-        }
-
         if (token.isEmpty()) {
             binding.tvError.text = "Введите токен на главном экране!"
             return
@@ -98,19 +108,24 @@ class MainActivity : AppCompatActivity() {
             binding.progressIds.visibility = View.VISIBLE
             binding.tvError.text = ""
             try {
+                // Генерируем список ID от текущего до текущего + количество
                 val idList = (currentStartId until currentStartId + currentCount).toList()
                 val repo = VkRepository(RetrofitClient.api, token)
                 var groups = repo.getGroupsByIds(idList)
 
-                // Применяем фильтры из правого меню
+                // ФИЛЬТР УДАЛЕННЫХ (Проверяем и deactivated, и название "DELETED")
                 if (binding.swIdExcludeDead.isChecked) {
-                    groups = groups.filter { it.deactivated == null }
+                    groups = groups.filter { 
+                        it.deactivated == null && it.name.uppercase() != "DELETED" 
+                    }
                 }
+                
+                // ФИЛЬТР ЗАКРЫТЫХ
                 if (binding.swIdExcludeClosed.isChecked) {
                     groups = groups.filter { it.is_closed == 0 }
                 }
                 
-                // Фильтр по типу (Группы / События)
+                // ФИЛЬТР ПО ТИПУ (Группы/События)
                 when (binding.spIdType.selectedItemPosition) {
                     1 -> groups = groups.filter { it.type == "group" }
                     2 -> groups = groups.filter { it.type == "event" }
@@ -118,11 +133,6 @@ class MainActivity : AppCompatActivity() {
 
                 idsAdapter.submitList(groups)
                 
-                // Если это было "Вперед", готовим ID для следующей страницы
-                if (isNextPage) {
-                    currentStartId += currentCount
-                }
-
             } catch (e: Exception) {
                 binding.tvError.text = "Ошибка ID: ${e.message}"
             } finally {
@@ -191,7 +201,7 @@ class MainActivity : AppCompatActivity() {
                     binding.rvResults.adapter = postsAdapter
                     val posts = repo.searchPosts(filters)
                     postsAdapter.submitList(posts)
-                    if (posts.isEmpty()) binding.tvError.text = "Постов не найдено."
+                    if (posts.isEmpty()) binding.tvError.text = "Постов за этот период не найдено."
                 } else {
                     binding.rvResults.adapter = groupsAdapter
                     val groups = repo.searchOldGroups(filters)
@@ -215,7 +225,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun getEndOfYearUnix(year: Int): Long {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-        cal.set(Calendar.DECEMBER, 31, 23, 59, 59)
+        cal.set(year, Calendar.DECEMBER, 31, 23, 59, 59)
         cal.set(Calendar.MILLISECOND, 0)
         return cal.timeInMillis / 1000
     }
