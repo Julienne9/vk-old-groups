@@ -21,7 +21,6 @@ class MainActivity : AppCompatActivity() {
     private val idsAdapter = GroupsAdapter()
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
-    // Переменные для пагинации (листания) в правом меню
     private var currentStartId: Long = 0L
     private var currentCount: Int = 100
 
@@ -45,18 +44,14 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // --- НАСТРОЙКА ПРАВОГО МЕНЮ (ПОИСК ПО ID) ---
-        binding.btnOpenIdSearch.setOnClickListener {
-            binding.drawerLayout.openDrawer(GravityCompat.END)
-        }
+        // Меню ID
+        binding.btnOpenIdSearch.setOnClickListener { binding.drawerLayout.openDrawer(GravityCompat.END) }
         binding.rvIdsResults.layoutManager = LinearLayoutManager(this)
         binding.rvIdsResults.adapter = idsAdapter
         
-        // Спиннер для фильтра типов в меню ID
         binding.spIdType.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Все типы", "Группы", "События"))
         
         binding.btnSearchByIds.setOnClickListener { 
-            // При новом поиске сбрасываем ID на начальный
             currentStartId = binding.etStartId.text.toString().toLongOrNull() ?: 997L
             currentCount = binding.etCountIds.text.toString().toIntOrNull() ?: 100
             searchByIds() 
@@ -73,7 +68,7 @@ class MainActivity : AppCompatActivity() {
             searchByIds() 
         }
 
-        // --- НАСТРОЙКА ОСНОВНОГО ЭКРАНА ---
+        // Основной экран
         binding.etToken.setText(prefs.getString("token", ""))
         
         binding.spType.adapter = ArrayAdapter(
@@ -104,16 +99,18 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        // Читаем минимальное количество участников из нового поля
+        val minMembers = binding.etIdMinMembers.text.toString().toIntOrNull() ?: 0
+
         lifecycleScope.launch {
             binding.progressIds.visibility = View.VISIBLE
             binding.tvError.text = ""
             try {
-                // Генерируем список ID от текущего до текущего + количество
                 val idList = (currentStartId until currentStartId + currentCount).toList()
                 val repo = VkRepository(RetrofitClient.api, token)
                 var groups = repo.getGroupsByIds(idList)
 
-                // ФИЛЬТР УДАЛЕННЫХ (Проверяем и deactivated, и название "DELETED")
+                // ФИЛЬТР УДАЛЕННЫХ
                 if (binding.swIdExcludeDead.isChecked) {
                     groups = groups.filter { 
                         it.deactivated == null && it.name.uppercase() != "DELETED" 
@@ -124,8 +121,13 @@ class MainActivity : AppCompatActivity() {
                 if (binding.swIdExcludeClosed.isChecked) {
                     groups = groups.filter { it.is_closed == 0 }
                 }
+
+                // НОВЫЙ ФИЛЬТР ПО КОЛИЧЕСТВУ УЧАСТНИКОВ
+                if (minMembers > 0) {
+                    groups = groups.filter { (it.members_count ?: 0) >= minMembers }
+                }
                 
-                // ФИЛЬТР ПО ТИПУ (Группы/События)
+                // ФИЛЬТР ПО ТИПУ
                 when (binding.spIdType.selectedItemPosition) {
                     1 -> groups = groups.filter { it.type == "group" }
                     2 -> groups = groups.filter { it.type == "event" }
