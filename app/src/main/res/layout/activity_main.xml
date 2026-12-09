@@ -225,6 +225,20 @@
                 android:text="100" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- НОВОЕ ПОЛЕ ДЛЯ МИН. УЧАСТНИКОВ В МЕНЮ ID -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Мин. участников">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etIdMinMembers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="0" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swIdExcludeDead"
             android:layout_width="match_parent"
@@ -281,7 +295,6 @@
                 android:text="Вперед" />
         </LinearLayout>
 
-        <!-- ОБЕРНУЛИ ПОДСКАЗКИ И СПИСОК В SCROLLVIEW, ЧТОБЫ ОНИ НЕ ПЕРЕКРЫВАЛИСЬ -->
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
