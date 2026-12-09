@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.GravityCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.vkoldgroups.databinding.ActivityMainBinding
@@ -17,6 +18,7 @@ class MainActivity : AppCompatActivity() {
     private val groupsAdapter = GroupsAdapter()
     private val postsAdapter = PostsAdapter()
     private val usersAdapter = UsersAdapter()
+    private val idsAdapter = GroupsAdapter() // Адаптер для правого меню
     private val prefs by lazy { getSharedPreferences("vk", MODE_PRIVATE) }
 
     private val years = (2007..2024).map { it.toString() }.toMutableList().apply { add(0, "Любой") }
@@ -43,12 +45,17 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Настройка правого меню
+        binding.btnOpenIdSearch.setOnClickListener {
+            binding.drawerLayout.openDrawer(GravityCompat.END)
+        }
+        binding.rvIdsResults.layoutManager = LinearLayoutManager(this)
+        binding.rvIdsResults.adapter = idsAdapter
+        binding.btnSearchByIds.setOnClickListener { searchByIds() }
+
+        // Основной поиск
         binding.etToken.setText(prefs.getString("token", ""))
-        
-        binding.spType.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_dropdown_item,
-            listOf("Все типы", "Группы", "Страницы", "События", "Пользователи (Люди)")
-        )
+        binding.spType.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Все типы", "Группы", "Страницы", "События", "Пользователи (Люди)"))
         
         val yearAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
         binding.spYearFrom.adapter = yearAdapter
@@ -63,6 +70,33 @@ class MainActivity : AppCompatActivity() {
         binding.rvResults.adapter = groupsAdapter
 
         binding.btnSearch.setOnClickListener { search() }
+    }
+
+    private fun searchByIds() {
+        val token = binding.etToken.text.toString().trim()
+        val startId = binding.etStartId.text.toString().toLongOrNull() ?: 997L
+        val count = binding.etCountIds.text.toString().toIntOrNull() ?: 100
+
+        if (token.isEmpty()) {
+            binding.tvError.text = "Введите токен на главном экране!"
+            return
+        }
+
+        lifecycleScope.launch {
+            binding.progressIds.visibility = View.VISIBLE
+            binding.tvError.text = ""
+            try {
+                val idList = (startId until startId + count).toList()
+                val repo = VkRepository(RetrofitClient.api, token)
+                val groups = repo.getGroupsByIds(idList)
+                idsAdapter.submitList(groups)
+                if (groups.isEmpty()) binding.tvError.text = "Группы по этим ID не найдены."
+            } catch (e: Exception) {
+                binding.tvError.text = "Ошибка ID: ${e.message}"
+            } finally {
+                binding.progressIds.visibility = View.GONE
+            }
+        }
     }
 
     private fun search() {
@@ -97,11 +131,7 @@ class MainActivity : AppCompatActivity() {
             query = query,
             cityId = binding.etCity.text.toString().toIntOrNull(),
             type = when (binding.spType.selectedItemPosition) {
-                1 -> GroupType.GROUP
-                2 -> GroupType.PAGE
-                3 -> GroupType.EVENT
-                4 -> GroupType.USER
-                else -> GroupType.ALL
+                1 -> GroupType.GROUP; 2 -> GroupType.PAGE; 3 -> GroupType.EVENT; 4 -> GroupType.USER; else -> GroupType.ALL
             },
             sort = selectedSort,
             minGroupId = minId,
