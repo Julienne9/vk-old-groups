@@ -16,15 +16,7 @@ class VkRepository(private val api: VkApi, private val token: String) {
 
         while (offset < 1000) {
             val resp = withRetrySearch {
-                api.searchGroups(
-                    q = f.query, 
-                    type = f.type.apiValue, 
-                    cityId = f.cityId, 
-                    sort = f.sort, 
-                    count = pageSize, 
-                    offset = offset, 
-                    token = token
-                )
+                api.searchGroups(q = f.query, type = f.type.apiValue, cityId = f.cityId, sort = f.sort, count = pageSize, offset = offset, token = token)
             }
             val items = resp.response?.items ?: break
             items.forEach { ids.add(it.id) }
@@ -64,13 +56,7 @@ class VkRepository(private val api: VkApi, private val token: String) {
         
         repeat(3) { 
             delay(350)
-            val resp = withRetryPosts { 
-                api.searchPosts(
-                    q = f.query, startTime = f.startTime, endTime = f.endTime,
-                    count = 100, startFrom = startFrom, token = token
-                ) 
-            }
-            
+            val resp = withRetryPosts { api.searchPosts(q = f.query, startTime = f.startTime, endTime = f.endTime, count = 100, startFrom = startFrom, token = token) }
             resp.response?.let { data ->
                 val filteredPosts = data.items.filter { post ->
                     val postText = post.text.lowercase()
@@ -84,9 +70,19 @@ class VkRepository(private val api: VkApi, private val token: String) {
         result
     }
 
-    // Поиск людей (ВК закрыл этот метод, показываем заглушку)
     suspend fun searchUsers(f: SearchFilters): List<UserItem> = withContext(Dispatchers.IO) {
-        throw VkApiException("ВКонтакте закрыл поиск людей для сторонних приложений. Ищите людей вручную в самом ВК.")
+        throw VkApiException("ВКонтакте закрыл поиск людей для сторонних приложений.")
+    }
+
+    // НОВАЯ ФУНКЦИЯ ДЛЯ ПОИСКА ПО ID
+    suspend fun getGroupsByIds(ids: List<Long>): List<GroupFull> = withContext(Dispatchers.IO) {
+        val result = mutableListOf<GroupFull>()
+        ids.chunked(100).forEach { chunk ->
+            delay(350)
+            val resp = withRetryGetById { api.getGroupsById(ids = chunk.joinToString(","), token = token) }
+            resp.response?.let { result.addAll(it) }
+        }
+        result.sortedBy { it.id }
     }
 
     private suspend fun withRetrySearch(block: suspend () -> VkResponse<GroupSearchItem>): VkResponse<GroupSearchItem> {
