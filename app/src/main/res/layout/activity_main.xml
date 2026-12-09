@@ -35,7 +35,6 @@
                     android:inputType="textPassword" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Остальной старый код основного экрана (ключевые слова, спиннеры и т.д.) -->
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -308,6 +307,7 @@
             android:layout_marginTop="8dp"
             android:visibility="gone" />
 
+        <!-- ИСПРАВЛЕННЫЙ RECYCLERVIEW (теперь он не перекрывает элементы) -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvIdsResults"
             android:layout_width="match_parent"
